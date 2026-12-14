@@ -62,6 +62,8 @@ class Lesson:
     unit_id: str = ""
     allowed: str = ""
     index: int = 0
+    course: str = "beginner"
+    length: int = 0  # target characters for generated text (0 = default)
 
 
 @dataclass
@@ -211,6 +213,98 @@ for _story in UNITS[-1].lessons:
     _story.goal_wpm = 12
     _story.tip = "Type the whole story. Remember to sit up tall and keep your eyes on the screen!"
 
+# ----- advanced course (older / experienced typists) ---------------------
+from . import advanced_content as A  # noqa: E402
+
+
+def _adv(id, title, kind, goal, tip, words=None, sentences=None, story="", length=260):
+    return Lesson(id=id, title=title, kind=kind, words=words, sentences=sentences, story=story,
+                  goal_wpm=goal, tip=tip, length=length, course="advanced")
+
+
+def _passage(id, key, goal):
+    title, text = A.PASSAGES[key]
+    return _adv(id, title, "story", goal, "Type the whole passage. Fix mistakes as you go.",
+                story=text)
+
+
+ADV_UNITS = [
+    Unit("a-speed", "Speed Builders", "sparkle", "Common words and smooth rhythm.", [
+        _adv("a-speed1", "Top 200 Words", "words", 20,
+             "These words make up half of everything you read. Learn them by feel!",
+             words=A.COMMON_WORDS),
+        _adv("a-speed2", "Common Letter Pairs", "words", 20,
+             "TH, ER, IN, ST... practice the pairs your fingers type most.",
+             words=A.BIGRAM_WORDS),
+        _adv("a-speed3", "Left-Right Rhythm", "words", 22,
+             "These words switch hands on every letter. Find a steady beat.",
+             words=A.ALTERNATING_WORDS),
+        _adv("a-speed4", "Pangram Sprint", "sentences", 24,
+             "Pangrams use every letter of the alphabet. Aim for smooth, even keystrokes.",
+             sentences=A.SPEED_SENTENCES),
+    ]),
+    Unit("a-punct", "Punctuation Pro", "balloon", "Capitals, commas, quotes and more.", [
+        _adv("a-punct1", "Capitals Everywhere", "sentences", 20,
+             "Use the Shift key on the opposite hand from the letter.",
+             sentences=A.CAPITAL_SENTENCES),
+        _adv("a-punct2", "Commas, Colons & Semicolons", "sentences", 20,
+             "Your right pinky handles ; and : - keep the other fingers home.",
+             sentences=A.PUNCT_SENTENCES),
+        _adv("a-punct3", "Quotes & Dialogue", "sentences", 18,
+             "Quotes need Shift + the ' key. Watch where the period goes!",
+             sentences=A.DIALOGUE_SENTENCES),
+        _adv("a-punct4", "Hyphens & Parentheses", "sentences", 18,
+             "Reach up with your right pinky for - and use Shift + 9 and 0 for ( ).",
+             sentences=A.HYPHEN_SENTENCES),
+    ]),
+    Unit("a-num", "Numbers & Symbols", "star", "Dates, prices, emails and math.", [
+        _adv("a-num1", "Number Row Mastery", "sentences", 16,
+             "Reach for numbers without looking. Come back to the home row each time.",
+             sentences=A.NUMBER_SENTENCES),
+        _adv("a-num2", "Prices, Percents & Emails", "sentences", 15,
+             "Symbols live on the number row with Shift: $ is Shift+4, % is Shift+5, @ is Shift+2.",
+             sentences=A.SYMBOL_SENTENCES),
+        _adv("a-num3", "Math Symbols", "sentences", 14,
+             "+ and = share a key. * is Shift+8. / is next to the right Shift key.",
+             sentences=A.MATH_SENTENCES),
+    ]),
+    Unit("a-code", "Code Club", "gem", "Type real code like a programmer.", [
+        _adv("a-code1", "Brackets & Braces", "sentences", 12,
+             "Coders type ( ) [ ] { } < > all day. Your right pinky does most of the work.",
+             sentences=A.BRACKET_DRILLS),
+        _adv("a-code2", "Python", "sentences", 14,
+             "Python is a popular first programming language. Every symbol matters!",
+             sentences=A.PYTHON_SNIPPETS),
+        _adv("a-code3", "HTML", "sentences", 14,
+             "HTML builds web pages with tags like <p> and </p>.",
+             sentences=A.HTML_SNIPPETS),
+        _adv("a-code4", "JavaScript", "sentences", 14,
+             "JavaScript makes web pages interactive. Mind the semicolons;",
+             sentences=A.JS_SNIPPETS),
+    ]),
+    Unit("a-read", "Great Passages", "crown", "Classic books and amazing facts.", [
+        _passage("a-read1", "ocean", 24),
+        _passage("a-read2", "alice", 24),
+        _passage("a-read3", "space", 25),
+        _passage("a-read4", "littlewomen", 25),
+        _passage("a-read5", "inventors", 26),
+        _passage("a-read6", "secretgarden", 26),
+        _passage("a-read7", "animals", 27),
+        _passage("a-read8", "oz", 28),
+    ]),
+    Unit("a-acc", "Accuracy Challenge", "trophy", "Tricky words and tongue twisters.", [
+        _adv("a-acc1", "Tricky Spelling", "words", 18,
+             "Slow down and get every letter right. Accuracy first!",
+             words=A.TRICKY_WORDS, length=200),
+        _adv("a-acc2", "Tongue Twisters", "sentences", 24,
+             "Twisters are hard to say AND to type. Can you get 100%?",
+             sentences=A.TONGUE_TWISTERS),
+    ]),
+]
+
+COURSES = {"beginner": UNITS, "advanced": ADV_UNITS}
+COURSE_NAMES = {"beginner": "Beginner Course", "advanced": "Advanced Course"}
+
 ALL_LESSONS = []
 _allowed = set()
 for _unit in UNITS:
@@ -220,8 +314,18 @@ for _unit in UNITS:
         _allowed |= set(_lesson.new_keys)
         _lesson.allowed = "".join(sorted(_allowed))
         ALL_LESSONS.append(_lesson)
-LESSON_BY_ID = {l.id: l for l in ALL_LESSONS}
-UNIT_BY_ID = {u.id: u for u in UNITS}
+
+ADV_LESSONS = []
+for _unit in ADV_UNITS:
+    for _lesson in _unit.lessons:
+        _lesson.unit_id = _unit.id
+        _lesson.index = len(ADV_LESSONS)
+        _lesson.allowed = string.ascii_lowercase
+        ADV_LESSONS.append(_lesson)
+
+COURSE_LESSONS = {"beginner": ALL_LESSONS, "advanced": ADV_LESSONS}
+LESSON_BY_ID = {l.id: l for l in ALL_LESSONS + ADV_LESSONS}
+UNIT_BY_ID = {u.id: u for u in UNITS + ADV_UNITS}
 ALL_LETTERS = string.ascii_lowercase
 
 
@@ -232,6 +336,7 @@ def matching_words(allowed, must_any=""):
 
 
 def _fill(rng, make_item, target=TARGET_LENGTH):
+    target = target or TARGET_LENGTH
     items, length = [], 0
     while length < target:
         item = make_item()
@@ -279,7 +384,7 @@ def build_text(lesson, rng=None):
         return _keys_drill(lesson, rng)
     if lesson.kind == "words":
         words = lesson.words or matching_words(lesson.allowed or ALL_LETTERS)
-        return _fill(rng, lambda: rng.choice(words))
+        return _fill(rng, lambda: rng.choice(words), lesson.length)
     if lesson.kind == "sentences":
         pool = list(lesson.sentences)
         rng.shuffle(pool)
@@ -287,7 +392,7 @@ def build_text(lesson, rng=None):
         for s in pool:
             out.append(s)
             length += len(s) + 1
-            if length >= TARGET_LENGTH:
+            if length >= (lesson.length or TARGET_LENGTH):
                 break
         return " ".join(out)
     return lesson.story
@@ -323,3 +428,79 @@ def wrap_text(text, width):
         lines.append((start, brk + 1))
         start = brk + 1
     return lines or [(0, 0)]
+
+
+# ----- testing out of a unit ------------------------------------------------
+TEST_ACCURACY = 92
+
+
+def _chunk(text, size, from_end=False):
+    """A piece of text about `size` long, cut at word boundaries."""
+    if len(text) <= size:
+        return text
+    if from_end:
+        cut = text.find(" ", len(text) - size)
+        return text[cut + 1:] if cut != -1 else text[-size:]
+    ends = [text.rfind(p, 0, size + 1) for p in (". ", "! ", "? ")]
+    best = max(ends)
+    if best > size // 2:
+        return text[:best + 1]
+    nxt = [i for i in (text.find(p, size) for p in (". ", "! ", "? ")) if i != -1]
+    if nxt and min(nxt) < size * 3:
+        return text[:min(nxt) + 1]
+    cut = text.rfind(" ", 0, size)
+    return text[:cut] if cut > 0 else text[:size]
+
+
+def unit_test_lesson(unit, rng=None):
+    """A mixed check-up on everything in a unit; passing it skips the unit."""
+    rng = rng or random.Random()
+    lessons = list(unit.lessons)
+    if len(lessons) > 5:
+        lessons = sorted(rng.sample(lessons, 5), key=lambda l: l.index)
+    per = max(40, 260 // len(lessons))
+    parts = []
+    for lesson in lessons:
+        text = build_text(lesson, rng)
+        parts.append(_chunk(text, per, from_end=lesson.kind == "keys"))
+    goal = max(l.goal_wpm for l in unit.lessons)
+    first = unit.lessons[0]
+    return Lesson(id="test-" + unit.id, title=f"{unit.title}: Test Out", kind="story",
+                  story=" ".join(parts), goal_wpm=goal, unit_id=unit.id, index=-1,
+                  course=first.course, allowed=unit.lessons[-1].allowed,
+                  tip=f"Pass with {TEST_ACCURACY}% accuracy and {goal} words/min to skip "
+                      "this whole unit.")
+
+
+def is_test(lesson):
+    return lesson.id.startswith("test-")
+
+
+# ----- text for races and speed tests ---------------------------------------
+RACE_LENGTHS = {"sprint": 110, "classic": 280, "marathon": 650}
+
+
+def race_text(kind, rng=None):
+    rng = rng or random.Random()
+    target = RACE_LENGTHS[kind]
+    if kind == "sprint":
+        pool = [s for s in A.SPEED_SENTENCES + A.CAPITAL_SENTENCES + A.TONGUE_TWISTERS]
+        out = []
+        while len(" ".join(out)) < target - 30:
+            out.append(rng.choice(pool))
+        return " ".join(out)
+    passages = [t for _title, t in A.PASSAGES.values()]
+    rng.shuffle(passages)
+    if kind == "classic":
+        return passages[0]
+    out = []
+    for p in passages:
+        out.append(p)
+        if len(" ".join(out)) >= target:
+            break
+    return " ".join(out)
+
+
+def speed_test_text(rng=None, words=600):
+    rng = rng or random.Random()
+    return " ".join(rng.choice(A.COMMON_WORDS) for _ in range(words))

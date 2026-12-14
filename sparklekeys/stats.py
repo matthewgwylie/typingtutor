@@ -9,12 +9,20 @@ IDLE_CAP = 4.0  # seconds; longer pauses (a break, a sneeze) don't count against
 class TypingSession:
     """Tracks progress through a piece of text.
 
-    The learner must press the correct key to move on (like the classic
-    tutors); wrong keys are counted as mistakes.
+    Classic mode (default): the learner must press the correct key to move on,
+    like the classic tutors; wrong keys are counted as mistakes.
+
+    Backspace mode (for experienced typists, like real typing tests): wrong
+    keys are typed into the text and must be erased with Backspace before
+    continuing.
     """
 
-    def __init__(self, text, clock=time.monotonic):
+    MAX_TYPOS = 12
+
+    def __init__(self, text, clock=time.monotonic, backspace_mode=False):
         self.text = text
+        self.backspace_mode = backspace_mode
+        self.typos = []  # wrong characters waiting to be erased (backspace mode)
         self.pos = 0
         self.keystrokes = 0
         self.mistakes = 0
@@ -47,6 +55,12 @@ class TypingSession:
         self._last_time = now
         self.keystrokes += 1
         expected = self.text[self.pos]
+        if self.typos:
+            # must fix earlier mistakes first
+            self.mistakes += 1
+            if len(self.typos) < self.MAX_TYPOS:
+                self.typos.append(ch)
+            return "wrong"
         if ch == expected:
             self.key_hits[expected] = self.key_hits.get(expected, 0) + 1
             self.pos += 1
@@ -57,7 +71,19 @@ class TypingSession:
         self.mistakes += 1
         self.error_positions.add(self.pos)
         self.key_misses[expected] = self.key_misses.get(expected, 0) + 1
+        if self.backspace_mode:
+            self.typos.append(ch)
         return "wrong"
+
+    def backspace(self):
+        """Erase one wrong character (backspace mode). Returns True if one was erased."""
+        if self.typos:
+            self.typos.pop()
+            return True
+        return False
+
+    def correct_chars(self):
+        return self.pos
 
     def elapsed(self):
         """Active typing time in seconds (long pauses are capped)."""

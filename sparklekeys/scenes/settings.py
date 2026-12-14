@@ -10,9 +10,12 @@ from .profiles import draw_theme_swatch
 
 TOGGLES = [
     ("show_hands", "Show the helper hands"),
+    ("hands_on_keys", "Put the hands right on the keys"),
     ("show_keyboard", "Show the keyboard"),
     ("finger_colors", "Colour keys by finger"),
+    ("backspace_mode", "Fix mistakes with Backspace (like real typing tests)"),
     ("sound", "Beep when I press a wrong key"),
+    ("level", "Advanced typist (opens the Advanced Course)"),
     ("unlock_all", "Unlock all lessons (for grown-ups)"),
 ]
 
@@ -79,13 +82,13 @@ class SettingsScene(Scene):
         card(self, rx0, y0, rx1, y1, t)
         self.create_text(rx0 + 30, y0 + 34, text="Typing helpers", anchor="w", font=f["h2"],
                          fill=t["text"])
-        yy = y0 + 76
+        yy = y0 + 72
         for key, label in TOGGLES:
-            on = u["settings"][key]
+            on = (u.get("level") == "advanced") if key == "level" else u["settings"][key]
             toggle(self, rx0 + 30, yy - 17, on, lambda k=key: self._flip(k), t)
             self.create_text(rx0 + 110, yy, text=label, anchor="w", font=f["body"],
                              fill=t["text"], width=rx1 - rx0 - 130)
-            yy += 52
+            yy += 44
         self.create_text(rx0 + 30, yy + 10, text="Helper hand colour", anchor="w",
                          font=f["h2"], fill=t["text"])
         for i, tone in enumerate(themes.SKIN_TONES):
@@ -109,7 +112,11 @@ class SettingsScene(Scene):
         self._set(**changes)
 
     def _flip(self, key):
-        self._set(**{key: not self.app.user["settings"][key]})
+        u = self.app.user
+        if key == "level":
+            self._set(level="beginner" if u.get("level") == "advanced" else "advanced")
+        else:
+            self._set(**{key: not u["settings"][key]})
 
     def _save_name(self):
         name = self.name_var.get().strip()[:16]

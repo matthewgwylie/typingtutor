@@ -39,7 +39,7 @@ class HomeScene(Scene):
         tw = (w - 2 * margin - 3 * gap) / 4
         stats = [
             ("star", str(S.total_stars(u)), "stars earned"),
-            ("heart", f"{S.lessons_completed(u)}/{len(L.ALL_LESSONS)}", "lessons done"),
+            ("heart", f"{S.lessons_completed(u)}/{len(S.all_course_lessons())}", "lessons done"),
             ("sparkle", f"{S.best_wpm(u):.0f}", "best words/min"),
             ("gem", f"{len(u['stickers'])}/{len(rewards.STICKERS)}", "stickers"),
         ]
@@ -57,8 +57,10 @@ class HomeScene(Scene):
         cy0, cy1 = 262, 380
         card(self, margin, cy0, w - margin, cy1, t, fill=mix(t["card"], t["bg_top"], 0.35))
         art.draw_thing(self, unit.icon, margin + 70, (cy0 + cy1) / 2, 34)
-        all_done = S.lessons_completed(u) == len(L.ALL_LESSONS)
-        label = "You finished every lesson! Play it again:" if all_done else "Next up"
+        course = S.preferred_course(u)
+        all_done = S.lessons_completed(u, course) == len(L.COURSE_LESSONS[course])
+        label = "You finished every lesson! Play it again:" if all_done else \
+            f"Next up in the {L.COURSE_NAMES[course]}"
         self.create_text(margin + 130, cy0 + 36, text=label, anchor="w", font=f["body"],
                          fill=t["subtext"])
         self.create_text(margin + 130, cy0 + 74, text=f"{unit.title}:  {nxt.title}", anchor="w",
@@ -69,10 +71,13 @@ class HomeScene(Scene):
         # main menu tiles
         tiles = [
             ("Lessons", "rainbow", "Learn every key", lambda: self.app.show("lessons")),
-            ("Games", "bubble", "Bubble Pop & Rainbow Race", lambda: self.app.show("games")),
-            ("My Progress", "trophy", "Speed, stars & stickers", lambda: self.app.show("progress")),
-            ("Settings", "flower", "Themes, buddy & more", lambda: self.app.show("settings")),
+            ("Games", "bubble", "Fun games, races & challenges",
+             lambda: self.app.show("games")),
+            ("Leaderboards", "trophy", "Who's the fastest?", lambda: self.app.show("leaderboard")),
+            ("My Progress", "star", "Speed, stars & stickers", lambda: self.app.show("progress")),
+            ("Settings", "flower", "Themes, level & more", lambda: self.app.show("settings")),
         ]
+        tw = (w - 2 * margin - 4 * gap) / 5
         ty0 = 410
         ty1 = min(h - 40, ty0 + 260)
         for i, (title, icon, blurb, cmd) in enumerate(tiles):

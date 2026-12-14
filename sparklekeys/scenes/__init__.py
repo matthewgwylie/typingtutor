@@ -8,6 +8,8 @@ from .results import ResultsScene
 from .progress import ProgressScene
 from .settings import SettingsScene
 from .games import GamesScene, BubbleScene, RaceScene
+from .challenges import ProRaceScene, SpeedTestScene, WordStormScene
+from .leaderboard import LeaderboardScene
 
 SCENES = {
     "profiles": ProfilesScene,
@@ -20,4 +22,8 @@ SCENES = {
     "games": GamesScene,
     "bubble": BubbleScene,
     "race": RaceScene,
+    "prorace": ProRaceScene,
+    "speedtest": SpeedTestScene,
+    "wordstorm": WordStormScene,
+    "leaderboard": LeaderboardScene,
 }

@@ -1,11 +1,15 @@
 """Draws the on-screen keyboard and the two helper hands."""
 
 import math
+import sys
 
 from . import art
 from .art import mix, shade, rounded_rect, oval
-from .fingers import (ROWS, ROW_OFFSETS, LABELS, FINGER_OF, FINGER_COLORS,
+from .fingers import (ROWS, ROW_OFFSETS, LABELS, FINGER_OF, FINGER_COLORS, HOME_KEYS,
                       KEYBOARD_UNITS_WIDE, KEYBOARD_UNITS_TALL)
+
+# Tk on macOS can't stipple, so see-through hands are drawn as outlines there.
+CAN_STIPPLE = sys.platform != "darwin"
 
 KEY_INK = "#4a3a55"
 
@@ -16,7 +20,7 @@ def keyboard_unit(max_w, max_h):
 
 
 def draw_keyboard(cv, x, y, ku, theme, fonts, highlight=(), wrong=None, finger_colors=True,
-                  tags=("kb",), key_fills=None):
+                  tags=("kb",), key_fills=None, labels_up=False):
     """Draw the keyboard with its top-left at (x, y). Returns {key: (cx, cy)}."""
     gap = max(2, ku * 0.09)
     pad = ku * 0.3
@@ -53,8 +57,9 @@ def draw_keyboard(cv, x, y, ku, theme, fonts, highlight=(), wrong=None, finger_c
                          outline=outline, width=lw, tags=tags)
             label = LABELS.get(key, key.upper() if len(key) == 1 else key)
             kx, ky = (x1 + x2) / 2, (y1 + y2) / 2 + lift
+            ly = ky - ku * 0.2 if labels_up else ky
             if label:
-                cv.create_text(kx, ky, text=label, fill=KEY_INK,
+                cv.create_text(kx, ly, text=label, fill=KEY_INK,
                                font=big if len(label) == 1 else small, tags=tags)
             if key in ("f", "j"):
                 cv.create_line(kx - ku * 0.12, ky + ku * 0.26, kx + ku * 0.12, ky + ku * 0.26,
@@ -146,3 +151,104 @@ def draw_hands(cv, x, y, w, h, theme, active=(), skin="#ffd9c2", tags=("kb",)):
                            fill=shade(theme["sleeve"], 0.35), width=2, dash=(4, 3), tags=tags)
             art.heart(cv, cx, sy1 + (sy2 - sy1) * 0.68, min(u * 0.3, (sy2 - sy1) * 0.3),
                       fill="#ffffff", tags=tags)
+
+
+# ----- hands resting on the keyboard ------------------------------------------
+_KNUCKLE_DROP = {"5": 0.38, "4": 0.12, "3": 0.0, "2": 0.1}  # in key units
+
+
+def _finger_shape(bx, by, tx, ty, fw):
+    """Polygon for a finger from base (bx, by) to a rounded tip at (tx, ty)."""
+    dx, dy = tx - bx, ty - by
+    length = math.hypot(dx, dy) or 1
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+    hw = fw / 2
+    pts = [bx + px * hw * 1.12, by + py * hw * 1.12, tx + px * hw, ty + py * hw]
+    for k in range(1, 9):
+        a = math.pi * k / 9
+        vx, vy = px * math.cos(a) + ux * math.sin(a), py * math.cos(a) + uy * math.sin(a)
+        pts += [tx + vx * hw, ty + vy * hw]
+    pts += [tx - px * hw, ty - py * hw, bx - px * hw * 1.12, by - py * hw * 1.12]
+    return pts
+
+
+def hands_on_keys_height(ku):
+    """Extra room needed under the keyboard for the palms and sleeves."""
+    return ku * 2.7
+
+
+def draw_hands_on_keys(cv, centers, ku, kb_bottom, theme, target_keys=(), skin="#ffd9c2",
+                       tags=("kb",)):
+    """Draw see-through hands whose fingertips sit on the keys.
+
+    Fingers rest on the home row; the finger for each target key reaches onto it.
+    `centers` is the {key: (x, y)} map returned by draw_keyboard.
+    """
+    reach = {}
+    for key in target_keys:
+        f = FINGER_OF.get(key)
+        if f:
+            reach[f] = key
+    space_x, space_y = centers["Space"]
+    line = shade(skin, -0.35)
+    fw = ku * 0.52
+    tip_drop = ku * 0.17  # fingertips sit on the lower half so letters stay visible
+
+    def fill_kw(color):
+        if CAN_STIPPLE:
+            return {"fill": color, "stipple": "gray50" if color != skin else "gray25"}
+        return {"fill": ""}
+
+    for side in ("L", "R"):
+        fingers = [side + n for n in ("5", "4", "3", "2")]
+        homes = [centers[HOME_KEYS[f]][0] for f in fingers]
+        hand_cx = sum(homes) / 4
+        palm_top = kb_bottom + ku * 0.3
+        bases = {}
+        for f, hx in zip(fingers, homes):
+            bases[f] = (hand_cx + (hx - hand_cx) * 0.92,
+                        palm_top + ku * _KNUCKLE_DROP[f[1]] + ku * 0.05)
+        xs = [b[0] for b in bases.values()]
+        palm = (min(xs) - fw * 0.75, palm_top, max(xs) + fw * 0.75, palm_top + ku * 1.9)
+        inward = 1 if side == "L" else -1
+        # thumb rests on the space bar
+        thumb = side + "1"
+        tb = (palm[2] - fw * 0.2, palm_top + ku * 1.3) if side == "L" else \
+            (palm[0] + fw * 0.2, palm_top + ku * 1.3)
+        tt = (space_x - inward * ku * 1.15, space_y + tip_drop * 0.3)
+        shapes = []
+        for f in fingers:
+            active = f in reach
+            tx, ty = centers[reach[f] if active else HOME_KEYS[f]]
+            shapes.append((f, bases[f], (tx, ty + tip_drop), active))
+        shapes.append((thumb, tb, tt, "Space" in target_keys))
+
+        # sleeve and palm
+        sx1, sx2 = hand_cx - ku * 1.3, hand_cx + ku * 1.3
+        rounded_rect(cv, sx1, palm[3] - ku * 0.25, sx2, palm[3] + ku * 0.75, ku * 0.25,
+                     fill=theme["sleeve"], outline=shade(theme["sleeve"], -0.25), width=2,
+                     tags=tags)
+        art.heart(cv, hand_cx, palm[3] + ku * 0.3, ku * 0.2, fill="#ffffff", tags=tags)
+        rounded_rect(cv, *palm, ku * 0.8, outline=line, width=2.5, tags=tags, **fill_kw(skin))
+        for f, (bx, by), (tx, ty), active in shapes:
+            color = theme["target"] if active else skin
+            if active:
+                cv.create_line(bx, by, tx, ty, width=fw + ku * 0.35, fill=theme["target"],
+                               capstyle="round", tags=tags,
+                               **({"stipple": "gray25"} if CAN_STIPPLE else {}))
+            cv.create_polygon(_finger_shape(bx, by, tx, ty, fw), tags=tags,
+                              outline=theme["accent"] if active else line,
+                              width=4 if active else 2.5, **fill_kw(color))
+            # painted nail in the finger's colour
+            dx, dy = tx - bx, ty - by
+            length = math.hypot(dx, dy) or 1
+            nx, ny = tx + dx / length * fw * 0.05, ty + dy / length * fw * 0.05
+            nail = FINGER_COLORS[f][1]
+            r = fw * (0.36 if active else 0.3)
+            oval(cv, nx, ny, r, r * 1.1, fill=nail, outline=shade(nail, -0.25), tags=tags)
+            oval(cv, nx - r * 0.35, ny - r * 0.4, r * 0.25, r * 0.25, fill="#ffffff",
+                 outline="", tags=tags)
+            if active:
+                art.sparkle(cv, nx + fw * 0.7, ny - fw * 0.75, fw * 0.4, theme["accent"],
+                            tags=tags)

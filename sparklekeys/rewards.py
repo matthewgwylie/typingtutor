@@ -5,7 +5,7 @@ from . import lessons as L
 
 
 def _three_star_count(u):
-    return sum(1 for l in L.ALL_LESSONS if S.lesson_record(u, l.id)["stars"] >= 3)
+    return sum(1 for l in S.all_course_lessons() if S.lesson_record(u, l.id)["stars"] >= 3)
 
 
 def _perfect(u):
@@ -56,8 +56,29 @@ STICKERS = [
      lambda u: _three_star_count(u) >= 20),
     ("wpm25", "Lightning Fox", "fox", "Type 25 words per minute",
      lambda u: S.best_wpm(u) >= 25),
-    ("graduate", "Typing Graduate", "panda", "Finish every lesson",
-     lambda u: S.lessons_completed(u) >= len(L.ALL_LESSONS)),
+    ("graduate", "Typing Graduate", "panda", "Finish the Beginner Course",
+     lambda u: S.lessons_completed(u, "beginner") >= len(L.ALL_LESSONS)),
+    # challenges for older / experienced typists
+    ("tested_out", "Skip Ahead", "rainbow", "Test out of a unit",
+     lambda u: len(u.get("tested_out", [])) >= 1),
+    ("pro_race", "Pro Racer", "trophy", "Finish a Pro Race with 90% accuracy",
+     lambda u: u["games"].get("pro_best_wpm", 0) > 0),
+    ("leader", "Number One", "crown", "Reach #1 on a leaderboard",
+     lambda u: u["games"].get("best_rank") == 1),
+    ("storm", "Storm Chaser", "cloud", "Score 2,000 in Word Storm",
+     lambda u: u["games"].get("storm_best", 0) >= 2000),
+    ("code", "Code Club", "gem", "Finish the Code Club unit",
+     lambda u: S.unit_completed(u, "a-code")),
+    ("bookworm", "Bookworm", "moon", "Finish Great Passages",
+     lambda u: S.unit_completed(u, "a-read")),
+    ("wpm40", "Speed Star", "star", "Type 40 words per minute",
+     lambda u: max(S.best_wpm(u), u["games"].get("test_best_wpm", 0),
+                   u["games"].get("pro_best_wpm", 0)) >= 40),
+    ("wpm60", "Blazing Fingers", "sparkle", "Type 60 words per minute",
+     lambda u: max(S.best_wpm(u), u["games"].get("test_best_wpm", 0),
+                   u["games"].get("pro_best_wpm", 0)) >= 60),
+    ("advanced", "Advanced Graduate", "unicorn", "Finish the Advanced Course",
+     lambda u: S.lessons_completed(u, "advanced") >= len(L.ADV_LESSONS)),
 ]
 STICKER_BY_ID = {s[0]: s for s in STICKERS}
 

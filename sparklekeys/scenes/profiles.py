@@ -18,6 +18,7 @@ class ProfilesScene(Scene):
         self.page = 0
         self.new_avatar = "kitty"
         self.new_theme = "unicorn"
+        self.new_level = "beginner"
         self.name_var = tk.StringVar()
         self.entry = tk.Entry(self, textvariable=self.name_var, font=self.fonts["h2"],
                               justify="center", relief="flat", bd=0, highlightthickness=3,
@@ -148,22 +149,22 @@ class ProfilesScene(Scene):
     def draw_create(self, w, h):
         t = self.theme
         f = self.fonts
-        cw, chh = min(860, w - 60), min(600, h - 60)
+        cw, chh = min(900, w - 60), min(650, h - 40)
         x0, y0 = (w - cw) / 2, (h - chh) / 2
         card(self, x0, y0, x0 + cw, y0 + chh, t)
-        self.create_text(w / 2, y0 + 42, text="Hello, new typist!", font=f["h1"], fill=t["accent"])
-        self.create_text(w / 2, y0 + 92, text="What's your name?", font=f["h2"], fill=t["text"])
+        self.create_text(w / 2, y0 + 38, text="Hello, new typist!", font=f["h1"], fill=t["accent"])
+        self.create_text(w / 2, y0 + 84, text="What's your name?", font=f["h2"], fill=t["text"])
         self.entry.config(fg=t["text"], bg=mix(t["card"], t["bg_top"], 0.5),
                           highlightbackground=t["card_outline"], highlightcolor=t["accent"],
                           insertbackground=t["accent"])
-        self.create_window(w / 2, y0 + 138, window=self.entry, width=340, height=50)
+        self.create_window(w / 2, y0 + 126, window=self.entry, width=340, height=48)
 
-        self.create_text(w / 2, y0 + 200, text="Pick a buddy", font=f["h2"], fill=t["text"])
+        self.create_text(w / 2, y0 + 180, text="Pick a buddy", font=f["h2"], fill=t["text"])
         n = len(art.AVATARS)
         step = min(96, (cw - 40) / n)
         for i, kind in enumerate(art.AVATARS):
             ax = w / 2 + (i - (n - 1) / 2) * step
-            ay = y0 + 262
+            ay = y0 + 236
             tag = "av_" + kind
             sel = kind == self.new_avatar
             art.oval(self, ax, ay, step * 0.45, step * 0.45, tags=(tag,),
@@ -171,29 +172,41 @@ class ProfilesScene(Scene):
                      outline=t["accent"] if sel else t["card_outline"], width=4 if sel else 2)
             art.avatar(self, kind, ax, ay + 3, step * 0.27, tags=(tag,))
             clickable(self, tag, lambda k=kind: self._set_avatar(k))
-        self.create_text(w / 2, y0 + 318, text=art.AVATAR_NAMES[self.new_avatar],
+        self.create_text(w / 2, y0 + 288, text=art.AVATAR_NAMES[self.new_avatar],
                          font=f["bodyb"], fill=t["subtext"])
 
-        self.create_text(w / 2, y0 + 360, text="Pick a theme", font=f["h2"], fill=t["text"])
+        self.create_text(w / 2, y0 + 322, text="How much typing have you done?", font=f["h2"],
+                         fill=t["text"])
+        levels = [("beginner", "I'm just starting"), ("advanced", "I can already type")]
+        for i, (key, label) in enumerate(levels):
+            style = "primary" if key == self.new_level else "plain"
+            button(self, w / 2 - 250 + i * 260, y0 + 344, 240, 44, label,
+                   lambda k=key: self._set_level(k), t, style, font=f["bodyb"])
+
+        self.create_text(w / 2, y0 + 418, text="Pick a theme", font=f["h2"], fill=t["text"])
         n = len(themes.THEME_ORDER)
         sw = min(150, (cw - 60) / n - 10)
         for i, key in enumerate(themes.THEME_ORDER):
             th = themes.THEMES[key]
             sx = w / 2 + (i - (n - 1) / 2) * (sw + 12) - sw / 2
-            sy = y0 + 390
+            sy = y0 + 442
             tag = "th_" + key
-            draw_theme_swatch(self, sx, sy, sw, 84, th, key == self.new_theme, tags=(tag,))
-            self.create_text(sx + sw / 2, sy + 100, text=th["name"], font=f["smallb"],
-                             fill=t["text"], tags=(tag,))
+            draw_theme_swatch(self, sx, sy, sw, 64, th, key == self.new_theme, tags=(tag,))
+            self.create_text(sx + sw / 2, sy + 82, text=th["name"], font=f["smallb"],
+                             fill=t["text"], tags=(tag,), width=sw + 8, justify="center")
             clickable(self, tag, lambda k=key: self._set_theme(k))
 
-        button(self, w / 2 - 230, y0 + chh - 76, 200, 54, "Cancel", self._cancel_create, t,
+        button(self, w / 2 - 230, y0 + chh - 70, 200, 52, "Cancel", self._cancel_create, t,
                "plain")
-        button(self, w / 2 + 30, y0 + chh - 76, 200, 54, "Let's go!", self._create_player, t,
+        button(self, w / 2 + 30, y0 + chh - 70, 200, 52, "Let's go!", self._create_player, t,
                icon="heart")
 
     def _set_avatar(self, kind):
         self.new_avatar = kind
+        self.redraw()
+
+    def _set_level(self, key):
+        self.new_level = key
         self.redraw()
 
     def _set_theme(self, key):
@@ -206,7 +219,7 @@ class ProfilesScene(Scene):
             messagebox.showinfo("Your name", "Please type your name first!", parent=self)
             self.entry.focus_set()
             return
-        user = self.app.store.add_user(name, self.new_avatar, self.new_theme)
+        user = self.app.store.add_user(name, self.new_avatar, self.new_theme, self.new_level)
         self.app.login(user["id"])
 
     def on_key(self, event):

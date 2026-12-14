@@ -39,6 +39,7 @@
   <ItemGroup>
     <Compile Include="sparklekeys\__init__.py" />
     <Compile Include="sparklekeys\__main__.py" />
+    <Compile Include="sparklekeys\advanced_content.py" />
     <Compile Include="sparklekeys\app.py" />
     <Compile Include="sparklekeys\art.py" />
     <Compile Include="sparklekeys\fingers.py" />
@@ -46,8 +47,10 @@
     <Compile Include="sparklekeys\lessons.py" />
     <Compile Include="sparklekeys\rewards.py" />
     <Compile Include="sparklekeys\scenes\__init__.py" />
+    <Compile Include="sparklekeys\scenes\challenges.py" />
     <Compile Include="sparklekeys\scenes\games.py" />
     <Compile Include="sparklekeys\scenes\home.py" />
+    <Compile Include="sparklekeys\scenes\leaderboard.py" />
     <Compile Include="sparklekeys\scenes\lesson_map.py" />
     <Compile Include="sparklekeys\scenes\profiles.py" />
     <Compile Include="sparklekeys\scenes\progress.py" />

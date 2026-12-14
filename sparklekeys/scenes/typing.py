@@ -18,7 +18,8 @@ class TypingScene(Scene):
         super().__init__(app)
         self.lesson = lesson
         self.text = text or L.build_text(lesson, random.Random())
-        self.session = TypingSession(self.text)
+        self.session = TypingSession(
+            self.text, backspace_mode=app.user["settings"].get("backspace_mode", False))
         self.wrong_key = None
         self.flash = False
         self.finished = False
@@ -48,7 +49,15 @@ class TypingScene(Scene):
         rem = h - top - 14
         self.layout["kb"] = None
         self.layout["hands"] = None
-        if show_kb:
+        self.layout["hands_on"] = False
+        if show_kb and show_hands and s.get("hands_on_keys", True):
+            # hands drawn on top of the keyboard, palms underneath it
+            ku = KV.keyboard_unit(min(w - 100, 940), rem * 5.6 / (5.6 + 2.7))
+            kb_w = 15 * ku
+            self.layout["kb"] = ((w - kb_w) / 2, top + ku * 0.3, ku)
+            self.layout["hands_on"] = True
+            show_hands = False
+        elif show_kb:
             kb_h = rem * (0.58 if show_hands else 1.0)
             ku = KV.keyboard_unit(min(w - 100, 940), kb_h)
             kb_w = 15 * ku
@@ -102,9 +111,26 @@ class TypingScene(Scene):
         ly = y0 + 52 if (y1 - y0) < 200 else y0 + 70
         lh = font.metrics("linespace")
         errors = self.session.error_positions
+        typos = self.session.typos
+        for k, wrong in enumerate(typos):
+            cx = lx + (pos + k - s) * cw + cw / 2
+            rounded_rect(self, cx - cw / 2, ly - lh / 2, cx + cw / 2, ly + lh / 2, 6,
+                         fill="#ffb3c1", outline="", tags=("txt",))
+            self.create_text(cx, ly, text=wrong if wrong.strip() else "_", font=font,
+                             fill="#c2183f", tags=("txt",))
         for i in range(s, e):
             ch = self.text[i]
             cx = lx + (i - s) * cw + cw / 2
+            if typos and pos <= i < pos + len(typos):
+                continue
+            if typos and i == pos + len(typos):
+                self.create_line(cx - cw / 2, ly - lh / 2, cx - cw / 2, ly + lh / 2,
+                                 fill=t["bad"], width=3, tags=("txt",))
+                color = t["text"]
+                shown = ch if ch != " " else "\u00b7"
+                if shown.strip():
+                    self.create_text(cx, ly, text=shown, font=font, fill=color, tags=("txt",))
+                continue
             if i < pos:
                 if i in errors:
                     rounded_rect(self, cx - cw / 2, ly - lh / 2, cx + cw / 2, ly + lh / 2, 6,
@@ -144,17 +170,26 @@ class TypingScene(Scene):
         hx, hy = self.layout["hint"]
         if self.finished:
             hint = "All done! Great job!"
+        elif self.session.typos:
+            hint = "Oops! Press Backspace to fix the mistake."
         elif self.session.keystrokes == 0:
             hint = "Tip: " + (self.lesson.tip or "Sit up tall and keep your fingers on the home row.")
         else:
             hint = describe_char(ch) if ch is not None else ""
         self.create_text(hx, hy, text=hint, font=f["bodyb"], fill=t["accent"], tags=("kb",))
-        keys = keys_for_char(ch) if ch and not self.finished else []
-        active = fingers_for_char(ch) if ch and not self.finished else set()
+        if self.session.typos:
+            keys, active = ["Backspace"], {"R5"}
+        else:
+            keys = keys_for_char(ch) if ch and not self.finished else []
+            active = fingers_for_char(ch) if ch and not self.finished else set()
         if self.layout["kb"]:
             kx, ky, ku = self.layout["kb"]
-            KV.draw_keyboard(self, kx, ky, ku, t, f, highlight=keys, wrong=self.wrong_key,
-                             finger_colors=s["finger_colors"], tags=("kb",))
+            centers = KV.draw_keyboard(self, kx, ky, ku, t, f, highlight=keys,
+                                       wrong=self.wrong_key, finger_colors=s["finger_colors"],
+                                       tags=("kb",), labels_up=self.layout["hands_on"])
+            if self.layout["hands_on"]:
+                KV.draw_hands_on_keys(self, centers, ku, ky + 5 * ku + ku * 0.3, t,
+                                      target_keys=keys, skin=s["skin"], tags=("kb",))
         if self.layout["hands"]:
             hx0, hy0, hw, hh = self.layout["hands"]
             KV.draw_hands(self, hx0, hy0, hw, hh, t, active=active, skin=s["skin"], tags=("kb",))
@@ -167,6 +202,12 @@ class TypingScene(Scene):
         if self.finished:
             return
         if event.state & 0x4:  # Control held
+            return
+        if event.keysym == "BackSpace":
+            if self.session.backspace():
+                self.flash = False
+                self.draw_text()
+                self.draw_guides()
             return
         ch = event.char
         if ch in IGNORED_CHARS or len(ch) != 1:
@@ -216,6 +257,16 @@ class TypingScene(Scene):
     def _finish(self):
         ses = self.session
         wpm, acc, secs = ses.wpm(), ses.accuracy(), ses.elapsed()
+        if L.is_test(self.lesson):
+            passed = acc >= L.TEST_ACCURACY and wpm >= self.lesson.goal_wpm
+            info = self.app.store.test_out(
+                self.app.user_id, self.lesson.unit_id, wpm, acc, secs, len(self.text), passed,
+                ses.key_hits, ses.key_misses)
+            info["test"] = True
+            info["passed"] = passed
+            self.app.show("results", lesson=self.lesson, wpm=wpm, accuracy=acc, seconds=secs,
+                          stars=2 if passed else 0, info=info, tricky=ses.tricky_keys())
+            return
         stars = star_rating(acc, wpm, self.lesson.goal_wpm)
         info = self.app.store.record_lesson(
             self.app.user_id, self.lesson.id, wpm, acc, secs, len(self.text), stars,

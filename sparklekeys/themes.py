@@ -66,8 +66,35 @@ THEMES = {
         "decor_colors": ["#fff6a8", "#ffffff", "#ff9be0", "#9be7ff"],
         "sleeve": "#ff7ad9",
     },
+    # calmer, more grown-up looks for older typists
+    "neon": {
+        "name": "Neon Arcade", "seed": 66, "decor_count": 14,
+        "bg_top": "#0c0f24", "bg_bottom": "#1c0f33",
+        "card": "#181b38", "card_outline": "#3bd6ff",
+        "text": "#eafcff", "subtext": "#9fb3d9",
+        "accent": "#ff3fa4", "accent2": "#3bd6ff",
+        "button": "#ff3fa4", "button_hover": "#ff6cbb", "button_text": "#ffffff",
+        "button2": "#1fb6e0", "button2_hover": "#3bd6ff",
+        "good": "#5cf2a0", "bad": "#ff5a7a", "target": "#fff35c",
+        "decor": ["sparkle", "star"],
+        "decor_colors": ["#3bd6ff", "#ff3fa4", "#fff35c", "#8f7bff"],
+        "sleeve": "#1fb6e0",
+    },
+    "slate": {
+        "name": "Calm Slate", "seed": 77, "decor_count": 8,
+        "bg_top": "#eef2f7", "bg_bottom": "#dfe6ef",
+        "card": "#ffffff", "card_outline": "#c4cfdd",
+        "text": "#243447", "subtext": "#6a7d93",
+        "accent": "#3f7ee8", "accent2": "#2bb3a3",
+        "button": "#3f7ee8", "button_hover": "#2f6bd3", "button_text": "#ffffff",
+        "button2": "#2bb3a3", "button2_hover": "#21998b",
+        "good": "#1f9d5b", "bad": "#e0435f", "target": "#ffd85c",
+        "decor": ["sparkle"],
+        "decor_colors": ["#c4cfdd", "#b5c4d8"],
+        "sleeve": "#6a7d93",
+    },
 }
-THEME_ORDER = ["unicorn", "mermaid", "kitty", "fairy", "space"]
+THEME_ORDER = ["unicorn", "mermaid", "kitty", "fairy", "space", "neon", "slate"]
 
 SKIN_TONES = ["#ffe0cc", "#f6c7a4", "#d9a077", "#a8714a", "#6e4630"]
 

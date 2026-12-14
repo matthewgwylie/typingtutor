@@ -81,6 +81,58 @@ for ch in sc.text[:20]: sc.on_key(Ev(ch)); pump(30)
 shot("19_race")
 for ch in sc.text[sc.session.pos:]: sc.on_key(Ev(ch))
 pump(300); shot("20_race_over")
+# ----- advanced player, courses, test-out, challenges, leaderboards -----
+def type_text(sc, text, delay=40):
+    for ch in text:
+        sc.on_key(Ev(ch))
+        pump(delay)
+
+maya = store.add_user("Maya", "fox", "neon", level="advanced")
+app.login(maya["id"]); shot("30_home_advanced")
+app.show("lessons"); shot("31_lessons_advanced")
+app.show("typing", lesson=L.LESSON_BY_ID["a-code2"])
+sc = app.scene
+type_text(sc, sc.text[:9], 10)
+sc.on_key(Ev("q")); sc.on_key(Ev("z")); pump(100)
+shot("32_typing_backspace")
+sc.on_key(Ev("", "BackSpace")); sc.on_key(Ev("", "BackSpace")); pump(50)
+assert not sc.session.typos
+# a beginner testing out of the home row
+app.login(uid); store.update_settings(uid, theme="unicorn")
+app.show("lessons", unit_id="top"); shot("33_lessons_testout")
+app.scene._test_out(); pump(200)
+sc = app.scene; shot("34_test_typing")
+type_text(sc, sc.text, 12); pump(1200)
+shot("35_test_results")
+app.show("typing", lesson=L.LESSON_BY_ID["home2"])
+type_text(app.scene, app.scene.text[:3], 10); shot("36_hands_on_keys")
+app.show("typing", lesson=L.LESSON_BY_ID["shift2"])
+type_text(app.scene, app.scene.text[:1], 10); shot("37_hands_shift")
+app.login(maya["id"])
+app.show("games"); shot("38_games_menu")
+app.show("prorace"); shot("39_prorace_pick")
+app.scene._choose("sprint"); app.scene.countdown(); pump(2700)
+sc = app.scene
+type_text(sc, sc.text[:30], 60); shot("40_prorace_running")
+type_text(sc, sc.text[sc.session.pos:], 45); pump(400); shot("41_prorace_over")
+app.show("speedtest"); shot("42_speedtest_pick")
+app.scene._choose("test1"); sc = app.scene; sc.duration = 6
+type_text(sc, sc.text[:40], 60); shot("43_speedtest_running")
+pump(4000); shot("44_speedtest_over")
+app.show("wordstorm"); app.scene.start(); pump(6000)
+sc = app.scene
+for wd in list(sc.words)[:2]:
+    type_text(sc, wd["text"], 30)
+pump(200); shot("45_wordstorm")
+sc.lives = 0; pump(300); shot("46_wordstorm_over")
+app.login(uid)
+app.show("prorace", kind="sprint"); app.scene.countdown(); pump(2700)
+type_text(app.scene, app.scene.text, 70); pump(300)
+app.show("leaderboard", board="race_sprint"); shot("47_leaderboard")
+app.show("progress", tab="stickers"); shot("48_stickers")
+app.show("settings"); shot("49_settings")
+app.logout(); app.scene._start_create(); shot("50_create_level")
+app.logout()
 store.update_settings(uid, theme="mermaid")
 app.logout(); shot("21_profiles_two")
 # window resize small

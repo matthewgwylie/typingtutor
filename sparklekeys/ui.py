@@ -50,7 +50,7 @@ def draw_background(cv, w, h, theme, decor=True, count=22):
                             fill=mix(theme["bg_top"], theme["bg_bottom"], i / (steps - 1)))
     if decor:
         rng = random.Random(theme["seed"])
-        for _ in range(count):
+        for _ in range(theme.get("decor_count", count)):
             fx, fy = rng.random(), rng.random()
             kind = rng.choice(theme["decor"])
             color = rng.choice(theme["decor_colors"])

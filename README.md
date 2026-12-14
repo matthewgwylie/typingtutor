@@ -5,33 +5,58 @@ classic DOS-era *Mavis Beacon Teaches Typing* and today's typing.com. It's desig
 appeal to elementary-school kids (especially girls): unicorns, mermaids, kittens, fairy
 gardens, starry skies, cute animal buddies, stickers and confetti.
 
-![Typing lesson with helper hands](docs/typing_mid.png)
+![Typing lesson with the hands on the keys](docs/typing_mid.png)
 
 ## Features
 
-- **Helper hands on screen.** Two cartoon hands sit under the keyboard. The finger you
-  need lights up and stretches toward its key, and each fingernail is painted the same
-  colour as the keys that finger presses. For capitals, the opposite pinky lights up on Shift.
+- **Hands right on the keys.** In the lessons, see-through cartoon hands rest on the
+  home row. The finger you need moves onto the key you have to press and glows, and the
+  thumbs rest on the space bar. Each fingernail is painted the same colour as the keys
+  that finger presses. For capitals, the opposite pinky reaches for Shift. (Settings can
+  switch back to the older "hands under the keyboard" view, or hide the hands.)
 - **Colour-coded keyboard.** The next key is highlighted, a wrong key flashes red, and
   F and J have their little bumps.
-- **36 lessons in 7 units:** Home Row Hearts → Top Row Rainbows → Bottom Row Butterflies →
-  Capital Sparkles (Shift) → Punctuation Party → Number Fun → Story Time (10 short stories
-  about unicorns, mermaids, a kitty bakery, a space explorer, soccer, ballet, a science fair…).
+- **Beginner Course: 36 lessons in 7 units.** Home Row Hearts → Top Row Rainbows → Bottom Row
+  Butterflies → Capital Sparkles (Shift) → Punctuation Party → Number Fun → Story Time (10 short
+  stories about unicorns, mermaids, a kitty bakery, a space explorer, soccer, ballet, a science fair…).
   Drills are regenerated on each try and only use keys you've already learned.
+- **Advanced Course: 25 lessons in 6 units** for older or more experienced typists:
+  Speed Builders (the 200 most common words, letter pairs, tongue twisters), Punctuation Pro
+  (quotes, dialogue, hyphens), Numbers & Symbols, Code Club (Python, HTML and JavaScript
+  snippets), Great Passages (Alice in Wonderland, Little Women, The Secret Garden, The Wizard
+  of Oz, plus non-fiction about the ocean, space, inventors and animals) and Accuracy Lab.
+  It opens when you finish the bottom row, or right away for players who choose
+  "I can already type" (or turn on "Advanced typist" in Settings).
+- **Test out of any unit.** Every unit has a **Test out** button. It gives you a test passage
+  made from that unit. Pass it (92% accuracy and the unit's top speed goal) and the whole unit is
+  marked complete with 2 stars, and the next unit unlocks.
 - **Stars and unlocking.** You pass a lesson with 80% accuracy. You get 2 stars at 90%,
   and 3 stars at 96% accuracy plus the lesson's speed goal. Passing a lesson unlocks the next one.
+- **Backspace mode.** Typing works the way a real keyboard does: mistakes show in red and must
+  be erased with Backspace. This is on by default for advanced players and is an option for everyone.
 - **Tricky Keys practice.** The app tracks accuracy for every key and builds custom
   drills for the keys you miss most.
-- **20 collectible stickers** for milestones (first lesson, 100% accuracy, 3-day streak, speed goals…).
-- **Two games:** *Bubble Pop* (type the letters in the bubbles before they float away)
+- **29 collectible stickers** for milestones (first lesson, 100% accuracy, 3-day streak, speed goals,
+  testing out, reaching #1 on a leaderboard…).
+- **Just-for-fun games:** *Bubble Pop* (type the letters in the bubbles before they float away)
   and *Rainbow Race* (race three animal buddies by typing words).
+- **Challenges with leaderboards:**
+  - *Pro Race*: Sprint (about 110 characters), Classic (one passage) or Marathon (650+ characters).
+    You race your own best-run ghost, the top players on the leaderboard, and speed bots.
+  - *Speed Test*: 1-minute or 3-minute tests on common words.
+  - *Word Storm*: words fall from the sky. Type them before they land; it speeds up as you go.
+- **Leaderboards** for each race length, both speed tests and Word Storm. They are shared by every
+  player on the same computer and keep each player's best run. Scores below 90% accuracy don't
+  count, so racing must be careful as well as fast.
 - **Progress page** with a speed chart, a keyboard "heat map" of each key's accuracy,
   and a sticker book.
 - **Multiple players on one install.** Each player has their own name, animal buddy,
-  theme, settings and saved progress. Progress saves automatically after every lesson and game.
-- **Five themes:** Unicorn Rainbow, Mermaid Lagoon, Kitty Cafe, Fairy Garden and Starry Night.
-- **Settings for each player:** show or hide the hands and keyboard, finger colours,
-  a beep on mistakes, helper-hand skin tone, and "unlock all lessons" for grown-ups.
+  level, theme, settings and saved progress. Progress saves automatically after every lesson and game.
+- **Seven themes:** Unicorn Rainbow, Mermaid Lagoon, Kitty Cafe, Fairy Garden, Starry Night,
+  plus the more grown-up Neon Arcade and Calm Slate.
+- **Settings for each player:** show or hide the hands and keyboard, hands on the keys, finger
+  colours, Backspace mode, a beep on mistakes, helper-hand skin tone, advanced typist, and
+  "unlock all lessons" for grown-ups.
 - Long pauses (over 4 seconds) don't count against speed, so taking a break is fine.
 
 | | |
@@ -39,6 +64,9 @@ gardens, starry skies, cute animal buddies, stickers and confetti.
 | ![Make a player](docs/create.png) | ![Players](docs/profiles_two.png) |
 | ![Fairy theme](docs/typing_fairy.png) | ![Sticker book](docs/progress_stickers.png) |
 | ![Bubble Pop](docs/bubble.png) | ![Rainbow Race](docs/race.png) |
+| ![Test out of a unit](docs/lessons_testout.png) | ![Advanced Course](docs/lessons_advanced.png) |
+| ![Pro Race](docs/prorace.png) | ![Leaderboard](docs/leaderboard.png) |
+| ![Games and challenges](docs/games.png) | ![Neon theme](docs/typing_neon.png) |
 
 ## Installing
 
@@ -139,16 +167,18 @@ Project layout:
 ```
 sparklekeys/
   app.py            main window, screen switching
-  lessons.py        curriculum, word bank, drill generator
+  lessons.py        both courses, word bank, drill / test / race text
+  advanced_content.py  advanced word lists, code snippets, passages
   fingers.py        QWERTY layout and finger map
   stats.py          speed / accuracy / stars
-  storage.py        multi-player save file
+  storage.py        multi-player save file, test-outs, leaderboards
   rewards.py        stickers
   themes.py         colour themes
   art.py            vector drawings (avatars, stickers, decorations)
   keyboard_view.py  on-screen keyboard and helper hands
   ui.py             canvas buttons, cards, base Scene
-  scenes/           profiles, home, lesson map, typing, results, progress, settings, games
+  scenes/           profiles, home, lesson map, typing, results, progress, settings, games,
+                    challenges (Pro Race, Speed Test, Word Storm), leaderboard
   assets/           app icon (regenerate with tools/make_icon.py)
 SparkleKeys.sln / SparkleKeys.pyproj   Visual Studio solution and project
 SparkleKeys.spec / build_exe.py / build_exe.bat   PyInstaller .exe build

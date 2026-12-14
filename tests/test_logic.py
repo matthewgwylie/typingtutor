@@ -148,5 +148,91 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
 
 
+
+class AdvancedTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def test_backspace_mode(self):
+        s = TypingSession("abc", clock=FakeClock(), backspace_mode=True)
+        s.type_char("a")
+        self.assertEqual(s.type_char("x"), "wrong")
+        self.assertEqual(s.type_char("b"), "wrong")  # must fix the typo first
+        self.assertEqual(s.typos, ["x", "b"])
+        self.assertTrue(s.backspace())
+        self.assertTrue(s.backspace())
+        self.assertFalse(s.backspace())
+        self.assertEqual(s.type_char("b"), "correct")
+        self.assertEqual(s.type_char("c"), "done")
+        self.assertEqual(s.mistakes, 2)
+
+    def test_advanced_course_and_levels(self):
+        store = S.ProfileStore(self.dir)
+        kid = store.add_user("Ava")
+        teen = store.add_user("Maya", level="advanced")
+        first_adv = L.ADV_LESSONS[0]
+        self.assertFalse(S.is_unlocked(store.get(kid["id"]), first_adv))
+        self.assertTrue(S.is_unlocked(store.get(teen["id"]), first_adv))
+        self.assertFalse(S.is_unlocked(store.get(teen["id"]), L.ADV_LESSONS[1]))
+        self.assertEqual(S.next_lesson(store.get(teen["id"])).course, "advanced")
+        self.assertTrue(store.get(teen["id"])["settings"]["backspace_mode"])
+        for lesson in L.ADV_LESSONS:
+            self.assertTrue(L.build_text(lesson, random.Random(0)))
+
+    def test_test_out_unlocks_next_unit(self):
+        store = S.ProfileStore(self.dir)
+        u = store.add_user("Ava")
+        test = L.unit_test_lesson(L.UNIT_BY_ID["home"], random.Random(1))
+        self.assertTrue(L.is_test(test))
+        self.assertTrue(all(F.is_typeable(c) for c in L.build_text(test)))
+        store.test_out(u["id"], "home", 20, 80, 30, 200, passed=False)
+        self.assertFalse(S.is_unlocked(store.get(u["id"]), L.LESSON_BY_ID["top1"]))
+        info = store.test_out(u["id"], "home", 20, 97, 30, 200, passed=True)
+        user = store.get(u["id"])
+        self.assertTrue(S.unit_completed(user, "home"))
+        self.assertTrue(S.is_unlocked(user, L.LESSON_BY_ID["top1"]))
+        self.assertIn("tested_out", info["new_stickers"])
+        # testing out of the bottom row opens the advanced course
+        store.test_out(u["id"], "bottom", 20, 97, 30, 200, passed=True)
+        self.assertTrue(S.course_available(store.get(u["id"]), "advanced"))
+
+    def test_every_unit_has_a_test(self):
+        for unit in L.UNITS + L.ADV_UNITS:
+            text = L.build_text(L.unit_test_lesson(unit, random.Random(5)))
+            self.assertGreater(len(text), 100, unit.id)
+            self.assertTrue(all(F.is_typeable(c) for c in text), unit.id)
+
+    def test_leaderboard(self):
+        store = S.ProfileStore(self.dir)
+        a = store.add_user("Ava")
+        b = store.add_user("Bea")
+        r = store.submit_score(a["id"], "race_sprint", wpm=40, accuracy=95)
+        self.assertEqual(r["rank"], 1)
+        self.assertIn("leader", r["new_stickers"])
+        r = store.submit_score(b["id"], "race_sprint", wpm=50, accuracy=97)
+        self.assertEqual(r["rank"], 1)
+        r = store.submit_score(a["id"], "race_sprint", wpm=30, accuracy=99)  # slower: kept old
+        self.assertFalse(r["personal_best"])
+        self.assertEqual(r["rank"], 2)
+        r = store.submit_score(a["id"], "race_sprint", wpm=80, accuracy=70)  # too sloppy
+        self.assertFalse(r["qualified"])
+        board = store.leaderboard("race_sprint")
+        self.assertEqual([(e["name"], e["wpm"]) for e in board], [("Bea", 50), ("Ava", 40)])
+        store.submit_score(a["id"], "wordstorm", wpm=20, accuracy=95, score=900)
+        store.submit_score(b["id"], "wordstorm", wpm=30, accuracy=95, score=500)
+        self.assertEqual(store.leaderboard("wordstorm")[0]["name"], "Ava")
+        # persists, and removing a player removes their scores
+        store2 = S.ProfileStore(self.dir)
+        self.assertEqual(len(store2.leaderboard("race_sprint")), 2)
+        store2.delete_user(b["id"])
+        self.assertEqual([e["name"] for e in store2.leaderboard("race_sprint")], ["Ava"])
+
+    def test_race_and_test_text(self):
+        for kind in L.RACE_LENGTHS:
+            text = L.race_text(kind, random.Random(2))
+            self.assertTrue(all(F.is_typeable(c) for c in text), kind)
+        self.assertGreater(len(L.speed_test_text(random.Random(1))), 2000)
+
+
 if __name__ == "__main__":
     unittest.main()

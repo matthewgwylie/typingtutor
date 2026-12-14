@@ -137,8 +137,8 @@ class ProgressScene(Scene):
         self.create_text((x0 + x1) / 2, y0 + 30,
                          text=f"You've collected {len(got)} of {len(rewards.STICKERS)} stickers!",
                          font=f["h2"], fill=t["text"])
-        cols = 5
-        rows = (len(rewards.STICKERS) + cols - 1) // cols
+        rows = 4
+        cols = (len(rewards.STICKERS) + rows - 1) // rows
         cw = (x1 - x0 - 40) / cols
         ch = (y1 - y0 - 70) / rows
         r = min(cw, ch) * 0.26
@@ -149,7 +149,8 @@ class ProgressScene(Scene):
             if sid in got:
                 art.oval(self, cx, cy, r, r, fill="#ffffff", outline=t["accent"], width=3)
                 art.draw_thing(self, kind, cx, cy, r * 0.62)
-                self.create_text(cx, cy + r + 14, text=name, font=f["smallb"], fill=t["text"])
+                self.create_text(cx, cy + r + 16, text=name, font=f["small"], fill=t["text"],
+                                 width=cw - 8, justify="center")
             else:
                 art.oval(self, cx, cy, r, r, fill=mix(t["card"], "#d8d0de", 0.6),
                          outline="#cfc6d8", width=2, dash=(4, 3))

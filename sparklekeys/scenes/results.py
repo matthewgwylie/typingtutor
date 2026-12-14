@@ -57,7 +57,11 @@ class ResultsScene(Scene):
         super().__init__(app)
         self.lesson, self.wpm, self.acc, self.secs = lesson, wpm, accuracy, seconds
         self.stars, self.info, self.tricky = stars, info, tricky
-        self.message = cheer(stars)
+        self.is_test = bool(info.get("test"))
+        if self.is_test:
+            self.message = "You tested out!" if info.get("passed") else "Not quite yet!"
+        else:
+            self.message = cheer(stars)
         self.shown_stars = 0
         self.later(350, self._pop_star)
         if stars > 0:
@@ -71,13 +75,14 @@ class ResultsScene(Scene):
 
     def _next(self):
         u = self.app.user
+        if self.is_test:
+            unit = L.UNIT_BY_ID[self.lesson.unit_id]
+            if self.info.get("passed"):
+                return S.lesson_after(u, unit.lessons[-1])
+            return unit.lessons[0] if S.is_unlocked(u, unit.lessons[0]) else None
         if self.lesson.index < 0 or self.stars == 0:
             return None
-        if self.lesson.index + 1 < len(L.ALL_LESSONS):
-            nxt = L.ALL_LESSONS[self.lesson.index + 1]
-            if S.is_unlocked(u, nxt):
-                return nxt
-        return None
+        return S.lesson_after(u, self.lesson)
 
     def draw(self, w, h):
         t, f = self.theme, self.fonts
@@ -107,13 +112,21 @@ class ResultsScene(Scene):
 
         y = y0 + 372
         notes = []
-        if self.stars == 0:
+        if self.is_test:
+            unit = L.UNIT_BY_ID[self.lesson.unit_id]
+            if self.info.get("passed"):
+                notes.append(f"All {len(unit.lessons)} lessons in {unit.title} are done!")
+            else:
+                notes.append(f"To test out you need {L.TEST_ACCURACY}% accuracy and "
+                             f"{self.lesson.goal_wpm} words/min.")
+                notes.append("Practice the lessons, or try the test again.")
+        elif self.stars == 0:
             notes.append(f"You need {PASS_ACCURACY}% accuracy to pass. Go slow - you can do it!")
         elif self.info.get("first_completion") and self._next():
             notes.append(f"You unlocked: {self._next().title}!")
         if self.info.get("new_best_wpm") and not self.info.get("first_completion"):
             notes.append("New best speed on this lesson!")
-        if self.stars and self.stars < 3:
+        if self.stars and self.stars < 3 and not self.is_test:
             if self.acc >= 96:
                 notes.append(f"Reach {self.lesson.goal_wpm} words/min for 3 stars.")
             elif self.acc >= 90:
@@ -144,9 +157,12 @@ class ResultsScene(Scene):
         by = y0 + chh - 80
         nxt = self._next()
         if nxt:
+            label = "Next lesson"
+            if self.is_test and not self.info.get("passed"):
+                label = "Start the unit"
             button(self, w / 2 - 330, by, 200, 54, "Lessons", self._lessons, t, "plain")
             button(self, w / 2 - 110, by, 200, 54, "Try again", self._again, t, "secondary")
-            button(self, w / 2 + 110, by, 220, 54, "Next lesson", lambda: self._start(nxt), t,
+            button(self, w / 2 + 110, by, 220, 54, label, lambda: self._start(nxt), t,
                    icon="heart")
         else:
             button(self, w / 2 - 230, by, 200, 54, "Lessons", self._lessons, t, "plain")
@@ -158,7 +174,10 @@ class ResultsScene(Scene):
         return f"{m}:{s:02d}"
 
     def _again(self):
-        self.app.show("typing", lesson=self.lesson)
+        if self.is_test:
+            self.app.show("typing", lesson=L.unit_test_lesson(L.UNIT_BY_ID[self.lesson.unit_id]))
+        else:
+            self.app.show("typing", lesson=self.lesson)
 
     def _start(self, lesson):
         self.app.show("typing", lesson=lesson)

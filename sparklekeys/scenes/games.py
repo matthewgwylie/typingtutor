@@ -15,49 +15,59 @@ BUBBLE_COLORS = ["#ff8cc6", "#b59cff", "#7fd6ff", "#8be3b0", "#ffd36e", "#ffa98a
 
 
 class GamesScene(Scene):
+    """Menu of fun games and the harder challenges with leaderboards."""
+
     def draw(self, w, h):
         t, f, u = self.theme, self.fonts, self.app.user
-        self.header(w, "Games", back=lambda: self.app.show("home"),
-                    subtitle="Practice typing while you play!")
+        self.header(w, "Games & Races", back=lambda: self.app.show("home"))
+        button(self, w - 230, 20, 200, 46, "Leaderboards", lambda: self.app.show("leaderboard"),
+               t, "secondary", font=f["bodyb"], icon="trophy")
         g = u["games"]
-        tiles = [
-            ("Bubble Pop", "bubble",
-             "Bubbles float up with letters inside. Type the letter to pop them before they "
-             "fly away!", f"Best score: {g['bubble_best']}", "bubble"),
-            ("Rainbow Race", "trophy",
-             "Race your buddy along the rainbow! Type the words as fast and carefully as "
-             "you can.", f"Wins: {g['race_wins']}   Best: {g['race_best_wpm']:.0f} wpm", "race"),
+        sections = [
+            ("Just for fun", [
+                ("Bubble Pop", "bubble", "Pop the letter bubbles before they float away.",
+                 f"Best score: {g['bubble_best']}", "bubble"),
+                ("Rainbow Race", "rainbow", "Race your animal buddies by typing words.",
+                 f"Wins: {g['race_wins']}", "race"),
+            ]),
+            ("Challenges - with leaderboards!", [
+                ("Pro Race", "trophy", "Race real passages against leaderboard ghosts.",
+                 f"Best: {g.get('pro_best_wpm', 0):.0f} wpm", "prorace"),
+                ("Speed Test", "star", "How many words can you type in 1 or 3 minutes?",
+                 f"Best: {g.get('test_best_wpm', 0):.0f} wpm", "speedtest"),
+                ("Word Storm", "cloud", "Type the falling words before they hit the ground.",
+                 f"Best score: {g.get('storm_best', 0)}", "wordstorm"),
+            ]),
         ]
-        tw = min(440, (w - 120) / 2)
-        th = min(440, h - 170)
-        for i, (title, icon, blurb, best, scene) in enumerate(tiles):
-            x0 = w / 2 - tw - 20 + i * (tw + 40)
-            y0 = 120
-            tag = "game_" + scene
-            card(self, x0, y0, x0 + tw, y0 + th, t, tags=(tag,))
-            rounded_rect(self, x0 + 14, y0 + 14, x0 + tw - 14, y0 + th * 0.45, 18, outline="",
-                         fill=mix(t["bg_top"], t["bg_bottom"], 0.5), tags=(tag,))
-            if scene == "bubble":
-                for j, (dx, dy, r) in enumerate(((-0.25, 0.25, 34), (0.05, 0.18, 26),
-                                                  (0.25, 0.3, 40), (-0.05, 0.36, 20))):
-                    cx, cy = x0 + tw * (0.5 + dx), y0 + th * dy
-                    art.bubble(self, cx, cy, r, shade(BUBBLE_COLORS[j], -0.1),
-                               fill=mix(BUBBLE_COLORS[j], "#ffffff", 0.55), tags=(tag,))
-                    self.create_text(cx, cy, text="asdf"[j], font=f["h2"], fill=t["text"],
-                                     tags=(tag,))
-            else:
-                art.rainbow(self, x0 + tw / 2, y0 + th * 0.4, tw * 0.3, tags=(tag,))
-                art.avatar(self, u["avatar"], x0 + tw * 0.38, y0 + th * 0.31, 22, tags=(tag,))
-                art.avatar(self, "unicorn", x0 + tw * 0.62, y0 + th * 0.25, 20, tags=(tag,))
-            self.create_text(x0 + tw / 2, y0 + th * 0.55, text=title, font=f["h1"],
-                             fill=t["accent"], tags=(tag,))
-            self.create_text(x0 + tw / 2, y0 + th * 0.68, text=blurb, font=f["body"],
-                             fill=t["text"], width=tw - 50, justify="center", tags=(tag,))
-            self.create_text(x0 + tw / 2, y0 + th * 0.82, text=best, font=f["bodyb"],
-                             fill=t["subtext"], tags=(tag,))
-            clickable(self, tag, lambda s=scene: self.app.show(s))
-            button(self, x0 + tw / 2 - 80, y0 + th - 30, 160, 50, "Play!",
-                   lambda s=scene: self.app.show(s), t, icon="heart")
+        y = 92
+        avail = h - y - 30
+        for title, tiles in sections:
+            th = min(240, avail / 2 - 56)
+            self.create_text(50, y + 16, text=title, anchor="w", font=f["h2"], fill=t["text"])
+            y += 40
+            n = len(tiles)
+            tw = min(360, (w - 100 - (n - 1) * 24) / n)
+            x = w / 2 - (n * tw + (n - 1) * 24) / 2
+            for name, icon, blurb, best, scene in tiles:
+                self._tile(x, y, tw, th, name, icon, blurb, best, scene)
+                x += tw + 24
+            y += th + 20
+
+    def _tile(self, x0, y0, tw, th, title, icon, blurb, best, scene):
+        t, f = self.theme, self.fonts
+        tag = "game_" + scene
+        card(self, x0, y0, x0 + tw, y0 + th, t, tags=(tag,))
+        art.oval(self, x0 + 60, y0 + th / 2, 42, 42, fill=mix(t["bg_top"], t["card"], 0.3),
+                 outline="", tags=(tag,))
+        art.draw_thing(self, icon, x0 + 60, y0 + th / 2, 28, tags=(tag,))
+        tx = x0 + 118
+        self.create_text(tx, y0 + th * 0.28, text=title, anchor="w", font=f["h2"],
+                         fill=t["accent"], tags=(tag,))
+        self.create_text(tx, y0 + th * 0.52, text=blurb, anchor="w", font=f["small"],
+                         fill=t["text"], width=tw - 135, tags=(tag,))
+        self.create_text(tx, y0 + th * 0.8, text=best, anchor="w", font=f["smallb"],
+                         fill=t["subtext"], tags=(tag,))
+        clickable(self, tag, lambda s=scene: self.app.show(s))
 
     def on_key(self, event):
         if event.keysym == "Escape":
@@ -196,8 +206,7 @@ class BubbleScene(GameOver, Scene):
             x = b["x"] + math.sin(b["phase"]) * 8
             art.bubble(self, x, b["y"], b["r"], shade(b["color"], -0.1),
                        fill=mix(b["color"], "#ffffff", 0.55), tags=("game",))
-            self.create_text(x, b["y"], text=b["letter"], font=f["bubble"], fill=t["text"] if
-                             t["name"] != "Starry Night" else "#3a2a5a", tags=("game",))
+            self.create_text(x, b["y"], text=b["letter"], font=f["bubble"], fill="#3a2a5a", tags=("game",))
         for p in self.pops:
             k = p["t"] / 0.45
             for i in range(6):
@@ -242,6 +251,8 @@ class BubbleScene(GameOver, Scene):
 
 # ---------------------------------------------------------------------------
 class RaceScene(GameOver, Scene):
+    title = "Rainbow Race"
+
     def __init__(self, app):
         super().__init__(app)
         u = app.user
@@ -257,7 +268,8 @@ class RaceScene(GameOver, Scene):
             text.append(wd)
             length += len(wd) + 1
         self.text = " ".join(text)
-        self.session = TypingSession(self.text)
+        self.session = TypingSession(
+            self.text, backspace_mode=u["settings"].get("backspace_mode", False))
         base = max(6.0, S.recent_wpm(u) or 8.0)
         buddies = [a for a in art.AVATARS if a != u["avatar"]]
         rng.shuffle(buddies)
@@ -272,7 +284,7 @@ class RaceScene(GameOver, Scene):
     def draw(self, w, h):
         t, f = self.theme, self.fonts
         button(self, 24, 20, 120, 46, "Games", lambda: self.app.show("games"), t, "plain")
-        self.create_text(w / 2, 40, text="Rainbow Race", font=f["h1"], fill=t["text"])
+        self.create_text(w / 2, 40, text=self.title, font=f["h1"], fill=t["text"])
         self.draw_track()
         self.draw_typing()
         if self.state == "ready":
@@ -306,7 +318,7 @@ class RaceScene(GameOver, Scene):
                     c = "#4a3a55" if (k + j) % 2 else "#ffffff"
                     self.create_rectangle(fx + j * 10, ly + 6 + k * 10, fx + j * 10 + 10,
                                           ly + 16 + k * 10, fill=c, outline="", tags=("track",))
-            sx = x0 + 40
+            sx = x0 + 120
             px = sx + (fx - 30 - sx) * min(1.0, racer["progress"])
             # sparkle trail
             for k in range(1, 4):
@@ -315,9 +327,13 @@ class RaceScene(GameOver, Scene):
                                 tags=("track",))
             art.avatar(self, racer["avatar"], px, ly + lane_h / 2 + 3, lane_h * 0.3,
                        tags=("track",))
-            if racer["me"]:
-                self.create_text(x0 + 14, ly + lane_h / 2, text="You", anchor="w",
-                                 font=f["smallb"], fill=t["text"], tags=("track",))
+            label = "You" if racer["me"] else racer.get("name")
+            if label:
+                self.create_text(x0 + 14, ly + 18, text=label, anchor="w",
+                                 font=f["smallb"], fill="#4a3a55", tags=("track",))
+                if racer.get("wpm") and not racer["me"]:
+                    self.create_text(x0 + 14, ly + lane_h - 18, text=f"{racer['wpm']:.0f} wpm",
+                                     anchor="w", font=f["tiny"], fill="#6a5a75", tags=("track",))
 
     def draw_typing(self):
         self.delete("rtype")
@@ -334,13 +350,21 @@ class RaceScene(GameOver, Scene):
         pos = self.session.pos
         start = max(0, pos - n // 4)
         seg = self.text[start:start + n]
+        typos = self.session.typos
         for i, ch in enumerate(seg):
             idx = start + i
             cx = x0 + 20 + i * chw + chw / 2
             cy = y0 + 55
+            if typos and pos <= idx < pos + len(typos):
+                rounded_rect(self, cx - chw / 2, cy - 20, cx + chw / 2, cy + 20, 6,
+                             fill="#ffb3c1", outline="", tags=("rtype",))
+                wrong = typos[idx - pos]
+                self.create_text(cx, cy, text=wrong if wrong.strip() else "_", font=font,
+                                 fill="#c2183f", tags=("rtype",))
+                continue
             if idx < pos:
                 color = t["good"]
-            elif idx == pos:
+            elif idx == pos and not typos:
                 rounded_rect(self, cx - chw / 2 - 2, cy - 22, cx + chw / 2 + 2, cy + 22, 8,
                              fill=t["accent"], outline="", tags=("rtype",))
                 color = "#ffffff"
@@ -416,6 +440,10 @@ class RaceScene(GameOver, Scene):
             return
         if self.state == "ready" and event.keysym == "space":
             self.countdown()
+            return
+        if self.state == "racing" and event.keysym == "BackSpace":
+            if self.session.backspace():
+                self.draw_typing()
             return
         if self.state != "racing" or not event.char or event.state & 0x4:
             return
