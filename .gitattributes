@@ -1,2 +1,5 @@
 *.bat text eol=crlf
 *.png binary
+*.sln text eol=crlf
+*.pyproj text eol=crlf
+*.ico binary

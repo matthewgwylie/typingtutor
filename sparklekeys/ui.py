@@ -28,7 +28,9 @@ def make_fonts(root):
     fun, mono = pick(FUN_FONTS), pick(MONO_FONTS)
 
     def F(fam, size, weight="normal"):
-        return tkfont.Font(root=root, family=fam, size=size, weight=weight)
+        # Negative sizes are pixels, so text matches the pixel-based layout on
+        # every system (Windows, macOS and Linux use different points-per-pixel).
+        return tkfont.Font(root=root, family=fam, size=-round(size * 4 / 3), weight=weight)
 
     return {
         "huge": F(fun, 54, "bold"), "title": F(fun, 34, "bold"), "h1": F(fun, 26, "bold"),

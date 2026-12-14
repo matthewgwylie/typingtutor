@@ -69,6 +69,41 @@ pip install .
 sparklekeys
 ```
 
+## Visual Studio (run, debug and build the .exe)
+
+The repository includes **`SparkleKeys.sln`**, a Visual Studio solution with a Python project.
+
+**One-time setup**
+1. Install Visual Studio 2022 (Community is free). In the Visual Studio Installer, tick the
+   **Python development** workload.
+2. Install Python 3 from <https://www.python.org/downloads/> (3.10 or newer is recommended).
+   Keep "tcl/tk and IDLE" ticked, because the app needs Tkinter. It's simplest to also tick
+   "Add python.exe to PATH".
+3. Open `SparkleKeys.sln`. In **Solution Explorer → Python Environments**, make sure a Python 3 environment is selected.
+
+**Run / debug:** press **F5** (or Ctrl+F5 to run without debugging). Breakpoints work in any
+`.py` file. A console window opens alongside the app so that error messages are visible.
+`run_sparklekeys.py` is the startup file.
+
+**Build `SparkleKeys.exe`**, using either of these:
+- Set the configuration dropdown to **Release** and choose **Build → Build Solution**
+  (Ctrl+Shift+B). The build runs `build_exe.bat`, which uses the `py`/`python` on your PATH.
+- Or right-click the **SparkleKeys** project → **Python → Build SparkleKeys.exe**. This uses
+  the environment selected in Visual Studio, and Visual Studio offers to install PyInstaller if it's missing.
+
+The result is **`dist\SparkleKeys.exe`**: a single file of about 12 MB, with the app icon
+and no console window. It runs on any 64-bit Windows 10/11 PC without Python installed, so
+you can copy it to a USB stick, a desktop or another computer. PyInstaller is installed
+automatically the first time you build. Each child's saved progress stays in
+`%APPDATA%\SparkleKeys\`, so replacing the .exe with a newer build keeps everyone's progress.
+
+**Without Visual Studio:** double-click `build_exe.bat`, or run `python build_exe.py`.
+
+**Tests:** open **Test → Test Explorer** to run the unit tests in `tests/`.
+
+> Antivirus tools sometimes flag new, unsigned PyInstaller .exe files. If that happens,
+> add an exception for the file or code-sign it.
+
 ## Where progress is saved
 
 All players live in one `profiles.json` file (a `.bak` copy of the previous save is kept too):
@@ -114,6 +149,9 @@ sparklekeys/
   keyboard_view.py  on-screen keyboard and helper hands
   ui.py             canvas buttons, cards, base Scene
   scenes/           profiles, home, lesson map, typing, results, progress, settings, games
+  assets/           app icon (regenerate with tools/make_icon.py)
+SparkleKeys.sln / SparkleKeys.pyproj   Visual Studio solution and project
+SparkleKeys.spec / build_exe.py / build_exe.bat   PyInstaller .exe build
 ```
 
 The layout is US QWERTY.

@@ -1,6 +1,8 @@
 """Main window: owns the profile store and switches between screens."""
 
 import argparse
+import os
+import sys
 import tkinter as tk
 from tkinter import messagebox
 
@@ -20,10 +22,22 @@ class App:
         root.geometry("1180x820")
         root.minsize(980, 720)
         self.fonts = make_fonts(root)
+        self._set_icon()
         root.bind("<Key>", self._on_key)
         root.protocol("WM_DELETE_WINDOW", self.quit)
         if store.load_warning:
             root.after(300, lambda: messagebox.showwarning(APP_NAME, store.load_warning))
+
+    def _set_icon(self):
+        assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+        try:
+            if sys.platform.startswith("win"):
+                self.root.iconbitmap(default=os.path.join(assets, "sparklekeys.ico"))
+            else:
+                self._icon = tk.PhotoImage(file=os.path.join(assets, "sparklekeys.png"))
+                self.root.iconphoto(True, self._icon)
+        except (tk.TclError, OSError):
+            pass  # an icon is nice to have, never worth crashing over
 
     # ----- current player --------------------------------------------------
     @property

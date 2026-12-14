@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{6F4C2A1E-8B3D-4C55-9E2A-5B7D1C0A9F31}</ProjectGuid>
+    <ProjectHome>.</ProjectHome>
+    <StartupFile>run_sparklekeys.py</StartupFile>
+    <SearchPath>.</SearchPath>
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <Name>SparkleKeys</Name>
+    <RootNamespace>SparkleKeys</RootNamespace>
+    <!-- Show a console while debugging so any error messages are visible. -->
+    <IsWindowsApplication>False</IsWindowsApplication>
+    <LaunchProvider>Standard Python launcher</LaunchProvider>
+    <EnableNativeCodeDebugging>False</EnableNativeCodeDebugging>
+    <TestFramework>unittest</TestFramework>
+    <UnitTestPattern>test*.py</UnitTestPattern>
+    <UnitTestRootDirectory>tests</UnitTestRootDirectory>
+    <!-- Adds "Build SparkleKeys.exe" to the project's right-click > Python menu. -->
+    <PythonCommands>$(PythonCommands);SparkleKeysBuildExeCommand</PythonCommands>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="sparklekeys\" />
+    <Folder Include="sparklekeys\assets\" />
+    <Folder Include="sparklekeys\scenes\" />
+    <Folder Include="tests\" />
+    <Folder Include="tools\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="sparklekeys\__init__.py" />
+    <Compile Include="sparklekeys\__main__.py" />
+    <Compile Include="sparklekeys\app.py" />
+    <Compile Include="sparklekeys\art.py" />
+    <Compile Include="sparklekeys\fingers.py" />
+    <Compile Include="sparklekeys\keyboard_view.py" />
+    <Compile Include="sparklekeys\lessons.py" />
+    <Compile Include="sparklekeys\rewards.py" />
+    <Compile Include="sparklekeys\scenes\__init__.py" />
+    <Compile Include="sparklekeys\scenes\games.py" />
+    <Compile Include="sparklekeys\scenes\home.py" />
+    <Compile Include="sparklekeys\scenes\lesson_map.py" />
+    <Compile Include="sparklekeys\scenes\profiles.py" />
+    <Compile Include="sparklekeys\scenes\progress.py" />
+    <Compile Include="sparklekeys\scenes\results.py" />
+    <Compile Include="sparklekeys\scenes\settings.py" />
+    <Compile Include="sparklekeys\scenes\typing.py" />
+    <Compile Include="sparklekeys\stats.py" />
+    <Compile Include="sparklekeys\storage.py" />
+    <Compile Include="sparklekeys\themes.py" />
+    <Compile Include="sparklekeys\ui.py" />
+    <Compile Include="run_sparklekeys.py" />
+    <Compile Include="build_exe.py" />
+    <Compile Include="tools\make_icon.py" />
+    <Compile Include="tests\test_logic.py" />
+    <Compile Include="tests\gui_smoke.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="sparklekeys\assets\sparklekeys.ico" />
+    <Content Include="sparklekeys\assets\sparklekeys.png" />
+    <Content Include="SparkleKeys.spec" />
+    <Content Include="build_exe.bat" />
+    <Content Include="requirements-build.txt" />
+    <Content Include="tools\version_info.txt" />
+    <Content Include="pyproject.toml" />
+    <Content Include="README.md" />
+    <Content Include="Sparkle Keys (Windows).bat" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+
+  <!-- Release builds also produce dist\SparkleKeys.exe (via PyInstaller). -->
+  <Target Name="SparkleKeysBuildExe" AfterTargets="Build" Condition=" '$(Configuration)' == 'Release' ">
+    <Message Importance="high" Text="Building dist\SparkleKeys.exe with PyInstaller..." />
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\build_exe.bat&quot; --no-pause" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <Message Importance="high" Text="Built $(MSBuildProjectDirectory)\dist\SparkleKeys.exe" />
+  </Target>
+
+  <!-- Right-click the project > Python > "Build SparkleKeys.exe": uses the selected Python environment. -->
+  <Target Name="SparkleKeysBuildExeCommand" Label="Build SparkleKeys.exe" Returns="@(Commands)">
+    <CreatePythonCommandItem TargetType="script" Target="$(MSBuildProjectDirectory)\build_exe.py" Arguments="" WorkingDirectory="$(MSBuildProjectDirectory)" ExecuteIn="output" RequiredPackages="pyinstaller&gt;=6.0">
+      <Output TaskParameter="Command" ItemName="Commands" />
+    </CreatePythonCommandItem>
+  </Target>
+</Project>

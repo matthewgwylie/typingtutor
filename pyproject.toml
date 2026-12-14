@@ -16,3 +16,6 @@ sparklekeys = "sparklekeys.app:main"
 
 [tool.setuptools.packages.find]
 include = ["sparklekeys*"]
+
+[tool.setuptools.package-data]
+sparklekeys = ["assets/*"]

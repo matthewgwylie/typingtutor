@@ -248,7 +248,7 @@ def medal(cv, x, y, s, place, tags=()):
                       x + s * 0.1, y - s * 0.3, fill="#ff8cc6", outline="", tags=tags)
     oval(cv, x, y, s * 0.45, s * 0.45, fill=c, outline=shade(c, -0.3), width=2, tags=tags)
     cv.create_text(x, y, text=str(place), fill=shade(c, -0.5),
-                   font=("Helvetica", max(8, int(s * 0.4)), "bold"), tags=tags)
+                   font=("Helvetica", -max(10, int(s * 0.55)), "bold"), tags=tags)
 
 
 # ----- avatars --------------------------------------------------------------

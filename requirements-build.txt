@@ -1,0 +1,2 @@
+# Only needed to build SparkleKeys.exe; the app itself has no dependencies.
+pyinstaller>=6.0
