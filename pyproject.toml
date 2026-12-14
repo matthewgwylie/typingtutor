@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sparklekeys"
+version = "1.0.0"
+description = "Sparkle Keys - a friendly typing tutor for kids, with helper hands, themes, games and stickers"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+classifiers = ["Topic :: Education", "Programming Language :: Python :: 3"]
+
+[project.gui-scripts]
+sparklekeys = "sparklekeys.app:main"
+
+[tool.setuptools.packages.find]
+include = ["sparklekeys*"]
